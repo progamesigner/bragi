@@ -117,3 +117,7 @@ BRAGI_SMOKE_URL=https://bragi.0x148.com npm run test:smoke
 - 草稿最多 50 段、200,000 bytes，存得下比單段朗讀上限更長的文字。要朗讀的段落，口白與發音修正都不能超過 400 個字（以字素計）、2,000 UTF-8 bytes，生成的音訊最長 60 秒；太長請拆段。
 - 鎖屏、來電或切到其他 App 可能中斷音訊，Bragi 不保證能在背景播放。螢幕常亮需要瀏覽器支援 Wake Lock，離開朗讀畫面就會釋放。
 - 本機儲存會受隱私模式、容量與瀏覽器清理影響。存不進去時仍可繼續編輯，但下次不一定能恢復，重要的稿件請匯出。
+
+## 授權
+
+本專案的[原創程式碼](https://github.com/progamesigner/bragi)採用 [Mozilla Public License 2.0（MPL-2.0）](LICENSE)。第三方軟體、字型、遊戲內容、資料及其他素材仍適用各自的授權條款。
