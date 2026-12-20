@@ -1,84 +1,101 @@
----
 name: Deploy
 
 on:
   push:
     branches:
-      - '**'
-  workflow_dispatch:
+    - "**"
+  workflow_call:
+    inputs:
+      production:
+        required: true
+        type: boolean
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      CLOUDFLARE_API_TOKEN:
+        required: true
 
 concurrency:
   group: deploy-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
+permissions:
+  contents: read
 
 env:
-  NODE_VERSION: '24'
+  NODE_VERSION: "24"
+  DO_NOT_TRACK: "1"
 
 jobs:
-  deploy:
-    name: Deploy
+  checks:
+    if: github.event_name == 'push' && github.ref_type == 'branch' && !github.event.deleted
+    uses: ./.github/workflows/checks.yaml
+
+  preview:
+    needs: checks
+    if: github.event_name == 'push' && github.ref_type == 'branch' && !github.event.deleted && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    env:
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      DO_NOT_TRACK: "1"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          cache: npm
-          node-version: ${{ env.NODE_VERSION }}
-      - name: Install
-        run: npm ci
-      - name: Check
-        run: npm run check
-      - name: Typecheck
-        run: npm run typecheck
-      - name: Unit tests
-        run: npm test
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit
-      # Screenshot baselines are rendered with the system Noto CJK faces.
-      - name: Install fonts
-        run: sudo apt-get install -y fonts-noto-cjk
-      - name: End-to-end tests
-        run: npm run test:e2e
-      - name: Upload Playwright failures
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: playwright-failures
-          path: test-results/
-          retention-days: 7
-      - name: Build
-        env:
-          NITRO_PRESET: cloudflare_module
-        run: |
-          npm run build
-          test -s .output/public/sw.js
-      - name: Deploy to production
-        if: github.ref == 'refs/heads/main'
-        working-directory: worker
-        run: |
-          npx cf build --mode production
-          npx cf deploy --prebuilt --mode production --message "${GITHUB_SHA::7}"
-      - name: Upload preview
-        # Dependabot runs cannot read repository secrets, so they only build and test.
-        if: github.ref != 'refs/heads/main' && github.actor != 'dependabot[bot]'
-        env:
-          BRANCH: ${{ github.ref_name }}
-        working-directory: worker
-        shell: bash
-        run: |
-          alias=$(printf '%s' "$BRANCH" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' | tr -s '-')
-          alias=${alias#-}
-          [[ $alias =~ ^[a-z] ]] || alias="b-$alias"
-          alias=${alias:0:40}
-          alias=${alias%-}
-          npx cf build --mode preview
-          npx cf workers versions create --prebuilt --mode preview --preview-alias "$alias" \
-            --message "$BRANCH ${GITHUB_SHA::7}" | tee upload.log
-          url=$(grep -oE "https://$alias-[^ \"]+\.workers\.dev" upload.log | tail -1 || true)
-          echo "Preview: ${url:-see the log above}" >> "$GITHUB_STEP_SUMMARY"
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ github.sha }}
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        cache: npm
+        node-version: ${{ env.NODE_VERSION }}
+    - name: Install
+      run: npm ci
+    - name: Download preview build
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      with:
+        name: preview-build
+    - name: Upload preview
+      env:
+        CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        BRANCH: ${{ github.ref_name }}
+      working-directory: worker
+      shell: bash
+      run: |
+        alias=$(printf '%s' "$BRANCH" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' | tr -s '-')
+        alias=${alias#-}
+        [[ $alias =~ ^[a-z] ]] || alias="b-$alias"
+        alias=${alias:0:40}
+        alias=${alias%-}
+        npx cf build --mode preview
+        npx cf workers versions create --prebuilt --mode preview --preview-alias "$alias" --message "$BRANCH ${GITHUB_SHA::7}" | tee upload.log
+        url=$(grep -oE "https://$alias-[^ \"]+\.workers\.dev" upload.log | tail -1 || true)
+        echo "Preview: ${url:-see the log above}" >> "$GITHUB_STEP_SUMMARY"
+
+  production:
+    if: inputs.production && github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ github.sha }}
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        cache: npm
+        node-version: ${{ env.NODE_VERSION }}
+    - name: Install
+      run: npm ci
+    - name: Build
+      env:
+        NITRO_PRESET: cloudflare_module
+      run: |
+        npm run build
+        test -s .output/public/sw.js
+    - name: Verify the remote tag still points to the checked commit
+      run: |
+        git fetch --no-tags --depth=1 origin "$GITHUB_REF"
+        test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+    - name: Deploy to production
+      working-directory: worker
+      run: |
+        npx cf build --mode production
+        npx cf deploy --prebuilt --mode production --message "${GITHUB_SHA::7}"
+      env:
+        CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -83,7 +83,9 @@ npx playwright test --config playwright.audio-core.config.ts
 
 ## 部署與 PWA
 
-正式站跑在 Cloudflare Workers。GitHub Actions 在每次 push 時跑完上面的檢查，再用 `NITRO_PRESET=cloudflare_module` build。`main` 用 `cf deploy --prebuilt` 部署到 `bragi.0x148.com`，其他 branch 用 `cf workers versions create --prebuilt --preview-alias` 上傳 preview，網址是 `https://<branch>-bragi.<subdomain>.workers.dev`。部署設定在 `worker/cloudflare.config.ts`。
+正式站跑在 Cloudflare Workers。GitHub Actions 會執行上述檢查，再用 `NITRO_PRESET=cloudflare_module` 建置。所有分支（含 `main`）推送時都只上傳預覽版，網址是 `https://<branch>-bragi.<subdomain>.workers.dev`。Dependabot 只執行檢查和建置。預覽與正式部署分別在 `worker/` 執行 `cf build --mode preview` 和 `cf build --mode production`，設定在 `worker/cloudflare.config.ts`。
+
+推送 `v*` 標籤時，版號必須符合 SemVer 並和 `package.json` 一致；同一個 commit 必須已有成功的 `main` push 工作流程。`release.yaml` 會先確認這些條件及遠端標籤，再建立 GitHub Release。只有 stable release（如 `v1.2.3`）會呼叫 `deploy.yaml` 的 production job，以 `cf deploy --prebuilt --mode production` 部署到 `bragi.0x148.com`。Prerelease（如 `v1.2.3-rc.1`）只發布在 GitHub。部署失敗時，請重跑原本的標籤工作流程。
 
 GitHub repo 需要 `CLOUDFLARE_ACCOUNT_ID` 與 `CLOUDFLARE_API_TOKEN` 兩個 secrets。`.env.example` 所列的伺服器變數設在 Cloudflare Worker 的 Settings → Variables and Secrets，金鑰類設為 Secret。正式部署與預覽建置會先讀取後台的文字與 JSON 變數，讀取失敗就停止。機密值一律設為 Secret，避免出現在建置產物或日誌。執行 `npm run build:worker` 可離線打包，再到 `worker/` 執行 `npx cf dev`，本機變數放在 `worker/.dev.vars`。登入 cookie 有 Secure 屬性，所以正式站必須是 HTTPS。部署後可以跑一次不生成內容的 smoke test：
 

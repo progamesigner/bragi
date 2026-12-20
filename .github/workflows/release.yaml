@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  push:
+    tags:
+    - v*
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-latest
+    outputs:
+      prerelease: ${{ steps.publish.outputs.prerelease }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ github.sha }}
+    - name: Validate the version
+      shell: bash
+      run: |
+        number='(0|[1-9][0-9]*)'
+        id="($number|[0-9]*[a-zA-Z-][a-zA-Z0-9-]*)"
+        build='[a-zA-Z0-9-]+'
+        semver="^v$number[.]$number[.]$number(-$id([.]$id)*)?([+]$build([.]$build)*)?$"
+        [[ $GITHUB_REF_NAME =~ $semver ]]
+        version=$(node -p "require('./package.json').version")
+        [[ $GITHUB_REF_NAME == "v$version" ]]
+    - name: Verify main checks passed for this commit
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yaml/runs"
+        gh api "$endpoint?branch=main&event=push&head_sha=$GITHUB_SHA&status=success" --jq '.total_count > 0' | grep -qx true
+    - name: Verify the remote tag still points to the checked commit
+      run: |
+        git fetch --no-tags --depth=1 origin "$GITHUB_REF"
+        test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+    - name: Publish GitHub Release
+      id: publish
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: |
+        tag=$GITHUB_REF_NAME
+        pre=false
+        [[ ${tag%%+*} != *-* ]] || pre=true
+        if ! gh release view "$tag" --json tagName; then
+          gh release create "$tag" --verify-tag --generate-notes --prerelease="$pre"
+        fi
+        gh release view "$tag" --json tagName,isDraft,isPrerelease |
+          jq -e --arg tag "$tag" --argjson pre "$pre" '.tagName == $tag and .isDraft == false and .isPrerelease == $pre'
+        echo "prerelease=$pre" >> "$GITHUB_OUTPUT"
+
+  production:
+    needs: release
+    if: needs.release.outputs.prerelease == 'false'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yaml
+    with:
+      production: true
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

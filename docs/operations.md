@@ -19,7 +19,7 @@ NITRO_PRESET=cloudflare_module npm run build
 test -s .output/public/sw.js
 ```
 
-GitHub Actions 會在 `worker/` 執行 `npx cf build --mode production`，將 `.output/server/index.mjs` 與 `.output/public` 打包，再執行 `npx cf deploy --prebuilt --mode production`。Worker 需配置 `.env.example` 所列伺服器變數，正式站使用 HTTPS。`BRAGI_SESSION_VERSION` 變更會使舊登入失效；登入 cookie 為 90 天有效。金鑰與 session secret 不放進 git 或公開 build 資產。
+所有 branch push（含 `main`）都只上傳 preview；同一個 commit 的 `main` push 工作流程成功後，符合 `package.json` 版號的 stable `v*` 標籤才會發布 GitHub Release 並部署正式站。Prerelease 只發布在 GitHub。Production job 會在 `worker/` 執行 `npx cf build --mode production`，將 `.output/server/index.mjs` 與 `.output/public` 打包，再執行 `npx cf deploy --prebuilt --mode production`。Worker 需配置 `.env.example` 所列伺服器變數，正式站使用 HTTPS。`BRAGI_SESSION_VERSION` 變更會使舊登入失效；登入 cookie 為 90 天有效。金鑰與 session secret 不放進 git 或公開 build 資產。
 
 部署後執行 `BRAGI_SMOKE_URL=https://bragi.0x148.com npm run test:smoke`。smoke 驗證健康端點與未登入的公開畫面，不生成 OCR／語音；另可在本機用 `npm run preview` 檢視 build。
 
