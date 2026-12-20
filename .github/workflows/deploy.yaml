@@ -3,23 +3,38 @@ name: Deploy
 on:
   push:
     branches:
-    - '**'
-    tags:
-    - 'v*'
+    - "**"
+  workflow_call:
+    inputs:
+      production:
+        required: true
+        type: boolean
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      CLOUDFLARE_API_TOKEN:
+        required: true
 
 concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
+permissions:
+  contents: read
+
 env:
-  NODE_VERSION: '24'
+  NODE_VERSION: "24"
 
 jobs:
-  check:
-    if: github.event_name == 'push' && !github.event.deleted
+  checks:
+    if: github.event_name == 'push' && github.ref_type == 'branch' && !github.event.deleted
+    uses: ./.github/workflows/checks.yaml
+
+  # Dependabot runs cannot read repository secrets, so they only build and test.
+  preview:
+    needs: checks
+    if: github.event_name == 'push' && github.ref_type == 'branch' && !github.event.deleted && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -30,35 +45,11 @@ jobs:
         node-version: ${{ env.NODE_VERSION }}
     - name: Install
       run: npm ci
-    - name: Check
-      run: npm run check
-    - name: Typecheck
-      run: npm run typecheck
-    - name: Unit tests
-      run: npm test
-    - name: Install Playwright browsers
-      run: npx playwright install --with-deps chromium webkit
-    # Screenshot baselines are rendered with the system Noto CJK faces.
-    - name: Install fonts
-      run: sudo apt-get install -y fonts-noto-cjk
-    - name: End-to-end tests
-      run: npm run test:e2e
-    - name: Upload Playwright failures
-      if: failure()
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+    - name: Download preview build
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
       with:
-        name: playwright-failures
-        path: test-results/
-        retention-days: 7
-    - name: Build
-      env:
-        NITRO_PRESET: cloudflare_module
-      run: |
-        npm run build
-        test -s .output/public/sw.js
+        name: preview-build
     - name: Upload preview
-      # Dependabot runs cannot read repository secrets, so they only build and test.
-      if: github.ref_type == 'branch' && github.actor != 'dependabot[bot]'
       env:
         CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -70,62 +61,13 @@ jobs:
         [[ $alias =~ ^[a-z] ]] || alias="b-$alias"
         alias=${alias:0:40}
         alias=${alias%-}
-        npx wrangler versions upload --preview-alias "$alias" \
-          --message "$BRANCH ${GITHUB_SHA::7}" | tee upload.log
+        npx wrangler versions upload --preview-alias "$alias" --message "$BRANCH ${GITHUB_SHA::7}" | tee upload.log
         url=$(grep -oE "https://$alias-[^ ]+\.workers\.dev" upload.log | tail -1 || true)
         echo "Preview: ${url:-see the log above}" >> "$GITHUB_STEP_SUMMARY"
 
-  release:
-    needs: check
-    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    outputs:
-      prerelease: ${{ steps.publish.outputs.prerelease }}
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        ref: ${{ github.sha }}
-    - name: Validate the version
-      shell: bash
-      run: |
-        number='(0|[1-9][0-9]*)'
-        id="($number|[0-9]*[a-zA-Z-][a-zA-Z0-9-]*)"
-        build='[a-zA-Z0-9-]+'
-        semver="^v$number[.]$number[.]$number(-$id([.]$id)*)?([+]$build([.]$build)*)?$"
-        [[ $GITHUB_REF_NAME =~ $semver ]]
-        version=$(node -p "require('./package.json').version")
-        [[ $GITHUB_REF_NAME == "v$version" ]]
-    - &verify-tag
-      name: Verify the remote tag still points to the checked commit
-      run: |
-        git fetch --no-tags --depth=1 origin "$GITHUB_REF"
-        test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
-        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-    - name: Publish GitHub Release
-      id: publish
-      env:
-        GH_TOKEN: ${{ github.token }}
-      shell: bash
-      run: |
-        tag=$GITHUB_REF_NAME
-        pre=false
-        [[ ${tag%%+*} != *-* ]] || pre=true
-        if ! gh release view "$tag" --json tagName; then
-          gh release create "$tag" --verify-tag --generate-notes --prerelease="$pre"
-        fi
-        gh release view "$tag" --json tagName,isDraft,isPrerelease |
-          jq -e --arg tag "$tag" --argjson pre "$pre" \
-            '.tagName == $tag and .isDraft == false and .isPrerelease == $pre'
-        echo "prerelease=$pre" >> "$GITHUB_OUTPUT"
-
   production:
-    needs: release
-    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.release.outputs.prerelease == 'false'
+    if: inputs.production && github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -142,7 +84,11 @@ jobs:
       run: |
         npm run build
         test -s .output/public/sw.js
-    - *verify-tag
+    - name: Verify the remote tag still points to the checked commit
+      run: |
+        git fetch --no-tags --depth=1 origin "$GITHUB_REF"
+        test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
     - name: Deploy to production
       env:
         CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
