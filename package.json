@@ -16,7 +16,8 @@
     "test:e2e": "playwright test",
     "test:smoke": "playwright test --config playwright.smoke.config.ts",
     "metrics": "node scripts/summarize-logs.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:worker": "NITRO_PRESET=cloudflare_module npm run build && cd worker && cf build --mode test"
   },
   "dependencies": {
     "@solidjs/router": "1.0.0",
@@ -34,7 +35,9 @@
     "@playwright/test": "1.63.0",
     "@types/node": "24.10.0",
     "typescript": "5.9.3",
-    "vitest": "4.1.12",
-    "wrangler": "4.165.0"
-  }
+    "vitest": "4.1.12"
+  },
+  "workspaces": [
+    "worker"
+  ]
 }

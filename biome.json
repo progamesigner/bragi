@@ -6,7 +6,8 @@
       "!!node_modules",
       "!!.nitro",
       "!!.output",
-      "!!.wrangler",
+      "!!**/.wrangler",
+      "!!worker/.cloudflare",
       "!!test-results",
       "!!playwright-report"
     ]

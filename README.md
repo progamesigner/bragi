@@ -83,9 +83,9 @@ npx playwright test --config playwright.audio-core.config.ts
 
 ## 部署與 PWA
 
-正式站跑在 Cloudflare Workers。GitHub Actions 在每次 push 時跑完上面的檢查，再用 `NITRO_PRESET=cloudflare_module` build。`main` 用 `wrangler deploy` 部署到 `bragi.0x148.com`，其他 branch 用 `wrangler versions upload --preview-alias` 上傳 preview，網址是 `https://<branch>-bragi.<subdomain>.workers.dev`。設定在 `wrangler.jsonc`。
+正式站跑在 Cloudflare Workers。GitHub Actions 在每次 push 時跑完上面的檢查，再用 `NITRO_PRESET=cloudflare_module` build。`main` 用 `cf deploy --prebuilt` 部署到 `bragi.0x148.com`，其他 branch 用 `cf workers versions create --prebuilt --preview-alias` 上傳 preview，網址是 `https://<branch>-bragi.<subdomain>.workers.dev`。部署設定在 `worker/cloudflare.config.ts`。
 
-GitHub repo 需要 `CLOUDFLARE_ACCOUNT_ID` 與 `CLOUDFLARE_API_TOKEN` 兩個 secrets。`.env.example` 所列的伺服器變數設在 Cloudflare Worker 的 Settings → Variables and Secrets，金鑰類設為 Secret。`wrangler.jsonc` 設了 `keep_vars: true`，部署時不會清掉這些變數。本機用 `wrangler dev` 測試時，把變數放在 `.dev.vars`。登入 cookie 有 Secure 屬性，所以正式站必須是 HTTPS。部署後可以跑一次不生成內容的 smoke test：
+GitHub repo 需要 `CLOUDFLARE_ACCOUNT_ID` 與 `CLOUDFLARE_API_TOKEN` 兩個 secrets。`.env.example` 所列的伺服器變數設在 Cloudflare Worker 的 Settings → Variables and Secrets，金鑰類設為 Secret。正式部署與預覽建置會先讀取後台的文字與 JSON 變數，讀取失敗就停止。機密值一律設為 Secret，避免出現在建置產物或日誌。執行 `npm run build:worker` 可離線打包，再到 `worker/` 執行 `npx cf dev`，本機變數放在 `worker/.dev.vars`。登入 cookie 有 Secure 屬性，所以正式站必須是 HTTPS。部署後可以跑一次不生成內容的 smoke test：
 
 ```sh
 BRAGI_SMOKE_URL=https://bragi.0x148.com npm run test:smoke
