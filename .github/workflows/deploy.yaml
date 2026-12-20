@@ -30,7 +30,6 @@ jobs:
     if: github.event_name == 'push' && github.ref_type == 'branch' && !github.event.deleted
     uses: ./.github/workflows/checks.yaml
 
-  # Dependabot runs cannot read repository secrets, so they only build and test.
   preview:
     needs: checks
     if: github.event_name == 'push' && github.ref_type == 'branch' && !github.event.deleted && github.actor != 'dependabot[bot]'
