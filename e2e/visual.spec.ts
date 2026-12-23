@@ -391,7 +391,8 @@ for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`${colorScheme} toast`, () => {
     test.use({ colorScheme });
     test("confirmation with undo", async ({ page }) => {
-      await page.clock.install({ time: new Date("2026-10-09T10:00:00+08:00") });
+      // With the clock paused the six-second dismissal cannot run, whatever the pointer does.
+      await page.clock.pauseAt(new Date("2026-10-09T10:00:00+08:00"));
       await mockSignedInApi(page);
       await page.goto("/");
       await recognize(page);
@@ -400,8 +401,6 @@ for (const colorScheme of ["light", "dark"] as const) {
         .first()
         .getByRole("button", { name: "更多編輯" })
         .click();
-      // With the clock paused the six-second dismissal cannot run, whatever the pointer does.
-      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
       await page.getByRole("button", { name: "在下方新增" }).click();
       // Let the frame that focuses the new paragraph run; the toast timer stays far away.
       await page.clock.runFor(500);

@@ -647,12 +647,11 @@ for (const colorScheme of ["light", "dark"] as const)
 test("info toasts leave after about four seconds; errors stay longer, close, and wait for focus", async ({
   page,
 }) => {
-  await page.clock.install();
+  // Paused before the page loads, time moves only with runFor, however slow the runner is.
+  await page.clock.pauseAt(new Date());
   await enter(page);
   const toast = page.locator(".playback-toast");
-  const pause = async () => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10);
   await expect(toast).toContainText("辨識完成");
-  await pause();
   await page.clock.runFor(3000);
   await expect(toast).toContainText("辨識完成");
   await page.clock.runFor(1500);
