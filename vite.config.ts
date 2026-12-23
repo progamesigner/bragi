@@ -31,7 +31,8 @@ export default defineConfig(({ mode }) => ({
             },
           ],
         }
-      : undefined,
+      : // Vite dev externalizes installed packages before SolidStart can replace this marker.
+        { noExternal: ["server-only"] },
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
