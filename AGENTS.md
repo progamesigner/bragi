@@ -13,7 +13,7 @@ Bragi lets a tabletop game host photograph a script or card, correct the recogni
 ## How to know a change is right
 
 - Run `npm run check`, `npm run typecheck` and `npm test`. For a bug, first write a test that fails because of it.
-- `npm run test:e2e` covers the screens in Chromium and WebKit, with screenshots. It mocks every API response, so only the unit tests cover the server routes. To exercise a real route, run `npm run build` and `npm run preview`.
+- `npm run test:e2e` covers the screens in Chromium and WebKit, with screenshots. It mocks every API response, so only `npm test` covers the server routes; it also starts the dev server and checks that the API answers. To exercise a real route, run `npm run dev`, or `npm run build` and `npm run preview` for the built version.
 - Accept a new screenshot baseline only when you meant to change the look. Missing CJK fonts also cause differences; install them instead.
 - When you change audio, also run `npx playwright test --config playwright.audio-core.config.ts`. CI does not run it, and it tests playback under each browser's gesture rules.
 - No test calls Gemini, and neither should you while trying something out. Real phones are checked by hand with docs/reading-device-checklist.md; say what you could not verify.

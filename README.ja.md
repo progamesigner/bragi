@@ -68,7 +68,7 @@ npm run typecheck
 npm test
 ```
 
-ブラウザで結果を確認するには、`npm run build` と `npm run preview` をもう一度実行します。CI ではこのほかに Playwright の E2E テストとスクリーンショット比較も実行します。ブラウザとフォントのインストール手順は[運用ドキュメント](docs/operations.md#build-與驗收)にあります。これらのテストは API の応答をモックするため、Gemini の利用枠を消費しません。
+変更をブラウザで試すには、`npm run dev` を実行します。同じ `.env` を読み込み、ビルドは不要です。ビルド版を確認するには、`npm run build` と `npm run preview` をもう一度実行します。CI ではこのほかに Playwright の E2E テストとスクリーンショット比較も実行します。ブラウザとフォントのインストール手順は[運用ドキュメント](docs/operations.md#build-與驗收)にあります。これらのテストは API の応答をモックするため、Gemini の利用枠を消費しません。
 
 ## ライセンス
 

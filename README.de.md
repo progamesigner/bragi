@@ -68,7 +68,7 @@ npm run typecheck
 npm test
 ```
 
-Um das Ergebnis im Browser zu sehen, führe `npm run build` und `npm run preview` erneut aus. Die CI führt außerdem End-to-End-Tests mit Playwright und Screenshot-Vergleiche aus; wie man die Browser und Schriften installiert, steht in der [Betriebsdokumentation](docs/operations.md#build-與驗收). Diese Tests arbeiten mit simulierten API-Antworten und verbrauchen kein Gemini-Kontingent.
+Um eine Änderung im Browser auszuprobieren, führe `npm run dev` aus; das liest dieselbe `.env` und braucht keinen Build. Um die gebaute Version zu prüfen, führe `npm run build` und `npm run preview` erneut aus. Die CI führt außerdem End-to-End-Tests mit Playwright und Screenshot-Vergleiche aus; wie man die Browser und Schriften installiert, steht in der [Betriebsdokumentation](docs/operations.md#build-與驗收). Diese Tests arbeiten mit simulierten API-Antworten und verbrauchen kein Gemini-Kontingent.
 
 ## Lizenz
 

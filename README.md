@@ -68,7 +68,7 @@ npm run typecheck
 npm test
 ```
 
-To see the result in a browser, run `npm run build` and `npm run preview` again. CI also runs Playwright end-to-end tests and screenshot comparisons; the [operations page](docs/operations.md#build-與驗收) lists how to install the browsers and fonts. Those tests use mocked API responses and spend no Gemini quota.
+To try a change in a browser, run `npm run dev`; it reads the same `.env` and needs no build. To check the built version, run `npm run build` and `npm run preview` again. CI also runs Playwright end-to-end tests and screenshot comparisons; the [operations page](docs/operations.md#build-與驗收) lists how to install the browsers and fonts. Those tests use mocked API responses and spend no Gemini quota.
 
 ## License
 

@@ -68,7 +68,7 @@ npm run typecheck
 npm test
 ```
 
-브라우저에서 결과를 보려면 `npm run build`와 `npm run preview`를 다시 실행합니다. CI는 이 밖에 Playwright E2E 테스트와 스크린샷 비교도 실행합니다. 브라우저와 글꼴을 설치하는 방법은 [운영 문서](docs/operations.md#build-與驗收)에 있습니다. 이 테스트들은 모의 API 응답을 사용하므로 Gemini 할당량을 쓰지 않습니다.
+변경 사항을 브라우저에서 시험해 보려면 `npm run dev`를 실행합니다. 같은 `.env`를 읽으며 빌드가 필요 없습니다. 빌드된 버전을 확인하려면 `npm run build`와 `npm run preview`를 다시 실행합니다. CI는 이 밖에 Playwright E2E 테스트와 스크린샷 비교도 실행합니다. 브라우저와 글꼴을 설치하는 방법은 [운영 문서](docs/operations.md#build-與驗收)에 있습니다. 이 테스트들은 모의 API 응답을 사용하므로 Gemini 할당량을 쓰지 않습니다.
 
 ## 라이선스
 

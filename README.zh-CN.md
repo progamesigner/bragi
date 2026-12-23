@@ -68,7 +68,7 @@ npm run typecheck
 npm test
 ```
 
-要在浏览器里看结果，就重新运行 `npm run build` 和 `npm run preview`。CI 还会跑 Playwright 的端到端测试和截图比对，安装浏览器和字体的步骤见[部署文档](docs/operations.md#build-與驗收)。这些测试用模拟的 API 响应，不消耗 Gemini 配额。
+要在浏览器里试改动，就运行 `npm run dev`，它读取同一份 `.env`，不需要先 build。要检查 build 后的版本，就重新运行 `npm run build` 和 `npm run preview`。CI 还会跑 Playwright 的端到端测试和截图比对，安装浏览器和字体的步骤见[部署文档](docs/operations.md#build-與驗收)。这些测试用模拟的 API 响应，不消耗 Gemini 配额。
 
 ## 许可
 
