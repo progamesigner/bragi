@@ -1,10 +1,21 @@
 # 部署、PWA 與維運
 
-驗證分三層：CI、手動執行的音訊瀏覽器測試，以及還沒完成的真機驗收。正式站是 [bragi.0x148.com](https://bragi.0x148.com)。
+驗證分三層：CI、手動執行的音訊瀏覽器測試，以及要人工執行的真機驗收。專案設定的正式站是 [bragi.0x148.com](https://bragi.0x148.com)；部署自己的站時，把 `worker/cloudflare.config.ts` 的 Worker 名稱與網域換成自己的。
 
 ## Build 與驗收
 
-使用 Node.js 24 與 `npm ci`。CI 執行 check、typecheck、Vitest、安裝 Chromium 與 Noto CJK、Playwright E2E，再 build Cloudflare Workers 產物。完整指令見 [README](../README.md#測試與驗證)。
+使用 Node.js 24 與 `npm ci`。CI（`.github/workflows/checks.yaml`）執行下面這些檢查。在 Ubuntu 上跑視覺測試需要 Noto CJK 字型。
+
+```sh
+npm run check
+npm run typecheck
+npm test
+npx playwright install --with-deps chromium webkit
+sudo apt-get install -y fonts-noto-cjk
+npm run test:e2e
+NITRO_PRESET=cloudflare_module npm run build
+test -s .output/public/sw.js
+```
 
 - `npm run test:e2e` 使用 `playwright.config.ts`，自行 build 並執行 `.output/server/index.mjs`。預設 port 4173，可用 `BRAGI_E2E_PORT=4194` 覆寫，預設 4 workers，沒有自動 retry。
 - 手機流程、手機／平板視覺與 PWA 是不同 projects。一般測試阻擋 service worker，PWA project 允許它。測試使用合成 API 回應，不需要真實 Gemini 憑證或額度。
@@ -12,22 +23,39 @@
 - 獨立音訊測試：`npx playwright test --config playwright.audio-core.config.ts`，固定 port 4188。先以 `npx playwright install --with-deps chromium webkit` 安裝瀏覽器；涵蓋 Chromium 的 2 種手勢政策與 WebKit，輸出 `test-results/audio-core-results.json`。目前 CI 未執行這份設定。
 - iOS Safari、Android Chrome、安裝版 PWA、來電／鎖屏／切 App 與輔助工具依 [真機清單](reading-device-checklist.md) 驗收；清單是待驗步驟，不是通過紀錄。
 
-Cloudflare Workers build：
+## 部署到 Cloudflare Workers
+
+正式站跑在 Cloudflare Workers，由 GitHub Actions 部署，設定在 `worker/cloudflare.config.ts`。
+
+- GitHub repo 需要 `CLOUDFLARE_ACCOUNT_ID` 與 `CLOUDFLARE_API_TOKEN` 兩個 secrets。
+- `.env.example` 所列的伺服器變數設在 Cloudflare Worker 的 Settings → Variables and Secrets。金鑰與 session secret 一律設為 Secret，不放進 git，也不會出現在建置產物或日誌。預覽與正式建置會先讀取後台的文字與 JSON 變數，讀取失敗就停止。
+- `BRAGI_SESSION_VERSION` 變更會使舊登入失效。登入 cookie 有效 90 天，並帶 Secure 屬性，所以站必須是 HTTPS。
+
+所有 branch push（含 `main`）都先跑上面的檢查，再上傳 preview，網址是 `https://<branch>-bragi.<subdomain>.workers.dev`。Dependabot 的 push 只執行檢查和建置。
+
+推送 `v*` 標籤時，版號必須符合 SemVer 並和 `package.json` 一致，同一個 commit 也必須已有成功的 `main` push 工作流程。`release.yaml` 確認這些條件及遠端標籤後，才建立 GitHub Release。只有 stable 標籤（如 `v1.2.3`）會接著部署正式站；prerelease（如 `v1.2.3-rc.1`）只發布在 GitHub。Production job 以 `NITRO_PRESET=cloudflare_module` 建置，在 `worker/` 執行 `npx cf build --mode production`，把 `.output/server/index.mjs` 與 `.output/public` 打包，再執行 `npx cf deploy --prebuilt --mode production`。部署失敗時，重跑原本的標籤工作流程。
+
+部署後可以跑一次 smoke test。它驗證健康端點與未登入的公開畫面，不生成 OCR 或語音：
 
 ```sh
-NITRO_PRESET=cloudflare_module npm run build
-test -s .output/public/sw.js
+BRAGI_SMOKE_URL=https://bragi.0x148.com npm run test:smoke
 ```
 
-所有 branch push（含 `main`）都只上傳 preview；同一個 commit 的 `main` push 工作流程成功後，符合 `package.json` 版號的 stable `v*` 標籤才會發布 GitHub Release 並部署正式站。Prerelease 只發布在 GitHub。Production job 會在 `worker/` 執行 `npx cf build --mode production`，將 `.output/server/index.mjs` 與 `.output/public` 打包，再執行 `npx cf deploy --prebuilt --mode production`。Worker 需配置 `.env.example` 所列伺服器變數，正式站使用 HTTPS。`BRAGI_SESSION_VERSION` 變更會使舊登入失效；登入 cookie 為 90 天有效。金鑰與 session secret 不放進 git 或公開 build 資產。
-
-部署後執行 `BRAGI_SMOKE_URL=https://bragi.0x148.com npm run test:smoke`。smoke 驗證健康端點與未登入的公開畫面，不生成 OCR／語音；另可在本機用 `npm run preview` 檢視 build。
+在本機，`npm run build` 之後用 `npm run preview` 可以啟動 Node 版的 build，它會讀 `.env`。`npm run build:worker` 則不連線到 Cloudflare，直接打包 Worker；之後到 `worker/` 執行 `npx cf dev`，可以在本機的 Workers 執行環境啟動它。
 
 ## PWA 產物與更新
 
 `assets/icon/icon.svg` 與 `icon-maskable.svg` 是圖示來源。maskable 圖案保留在中央 80% 圓內；執行 `node scripts/build-icons.mjs`，以已安裝的 Playwright Chromium 產生 `public/` 的 PNG、Apple touch icon 與 favicon。`scripts/pwa-assets.mjs` 列出 precache 公開檔案。
 
-`public/voice-samples/` 是 7 種語言 × 30 種聲音的預產試聽檔（AAC、48 kbps mono），由 `scripts/build-voice-samples.mjs` 呼叫 Gemini 產生後提交。它們不進 precache，也不需要登入；缺檔時前端退回 `/api/tts`。
+`public/voice-samples/<語言>/<聲音>.m4a` 是 7 種語言 × 30 種聲音的預產試聽檔（AAC、48 kbps mono），由 `scripts/build-voice-samples.mjs` 呼叫 Gemini 產生後提交。它們不進 precache，也不需要登入；缺檔時前端退回 `/api/tts`。
+
+試聽句子定義在 `src/lib/voice-samples.ts`。改了句子或聲音清單後，重新產生音檔，需要 `GEMINI_API_KEY` 與 ffmpeg：
+
+```sh
+node --env-file=.env scripts/build-voice-samples.mjs --force <語言或聲音>
+```
+
+沒有 `--force` 時只補缺少的檔案。Gemini 每次念得不太一樣，產生後要聽過一遍，念錯的再單獨重產。腳本把請求間隔控制在每分鐘 8 次。這些請求會用掉金鑰的 TTS 額度，額度和使用同一把金鑰的站共用；每日額度用完時腳本會停下，之後再跑一次即可補齊。
 
 `build-worker.mjs` 依公開資產及 client JS／CSS 的內容 hash 產生版本化 `bragi-shell-*` 快取。安裝取公開資產時不帶憑證；啟用後刪除舊 shell cache。
 
