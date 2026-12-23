@@ -21,6 +21,6 @@ Bragi lets a tabletop game host photograph a script or card, correct the recogni
 ## Writing the documentation
 
 - When a user or operator would see a difference, update the page for that task in the same change. The table in README.md lists the pages by task.
-- README.md is in Traditional Chinese as used in Taiwan. Each page in docs/ keeps its language, and new pages are in English.
+- README.md has a translation for each interface language. Make a README change in every translation too, and quote button labels exactly as that language's interface file has them. Each page in docs/ keeps its language, and new pages are in English.
 - Change an interface term in every language file and in docs/i18n-glossary.md together. Traditional Chinese is the source.
 - Say what Bragi does not guarantee, such as background playback, as plainly as what it does.
