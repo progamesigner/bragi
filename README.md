@@ -1,12 +1,14 @@
 # Bragi
 
-Bragi 是給桌遊主持人用的口白助手，在手機瀏覽器上操作。拍下劇本或卡牌，交給 Gemini 辨識成文字，校對後逐段朗讀。每段播完都會停下，由主持人決定何時唸下一段。
+English · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Español](README.es.md)
 
-Bragi 不保存稿件，也沒有帳號系統：一個站只有一組 TOTP 驗證碼，辨識與語音用的是架站者自己的 Gemini API 金鑰。所以要用就得自己架一個，下面是在自己電腦上跑起來的步驟。
+Bragi is a narration helper for tabletop game hosts, used in a phone browser. You photograph a script or a card, Gemini turns it into text, you correct the text, and Bragi reads it aloud one part at a time. It stops after every part, so the host decides when the next one is read.
 
-## 開始使用
+Bragi keeps no scripts and has no accounts. One site has a single TOTP sign-in code, and recognition and speech run on the Gemini API key of whoever hosts it. To use Bragi you run your own copy, and the steps below get one running on your computer.
 
-需要 Node.js 24、一把 [Gemini API 金鑰](https://ai.google.dev/gemini-api/docs/api-key)，以及手機上的驗證器 App（Google Authenticator、1Password 等）。辨識與朗讀會用到金鑰的額度，可能產生費用。
+## Get started
+
+You need Node.js 24, a [Gemini API key](https://ai.google.dev/gemini-api/docs/api-key) and an authenticator app on your phone, such as Google Authenticator or 1Password. Recognition and reading use the key's quota and may cost money.
 
 ```sh
 git clone https://github.com/progamesigner/bragi.git
@@ -16,56 +18,58 @@ cp .env.example .env
 node -e 'const { Secret } = require("otpauth"); const { randomBytes } = require("node:crypto"); console.log("BRAGI_TOTP_SECRET=" + new Secret({ size: 20 }).base32); console.log("BRAGI_SESSION_SECRET=" + randomBytes(32).toString("base64url"));'
 ```
 
-最後一個指令會印出兩行隨機產生的秘密。把它們和金鑰填進 `.env`：
+The last command prints two lines with freshly generated secrets. Put them and your key in `.env`:
 
-- `BRAGI_TOTP_SECRET`：Base32 格式的 TOTP 秘密。在驗證器 App 選擇手動輸入金鑰，貼上同一個值，類型選「依時間」。
-- `BRAGI_SESSION_SECRET`：至少 32 bytes 的隨機值，用來簽署登入與上傳憑證。
-- `GEMINI_API_KEY`：圖片辨識與語音生成使用。
-- `BRAGI_SESSION_VERSION`：預設 `1`，改掉它會讓既有登入全部失效。
-- `GEMINI_OCR_MODEL`、`GEMINI_TTS_MODEL`：保留 `.env.example` 的預設值即可。
+- `BRAGI_TOTP_SECRET`: the TOTP secret in Base32. In the authenticator app, choose to enter a key by hand, paste the same value and pick the time-based type.
+- `BRAGI_SESSION_SECRET`: a random value of at least 32 bytes that signs the sign-in and upload tokens.
+- `GEMINI_API_KEY`: used for image recognition and speech.
+- `BRAGI_SESSION_VERSION`: `1` by default. Changing it signs everyone out.
+- `GEMINI_OCR_MODEL`, `GEMINI_TTS_MODEL`: keep the defaults from `.env.example`.
 
-`.env` 不會進版本控制，金鑰只留在伺服器端。接著建置並啟動：
+`.env` is not committed, and the keys stay on the server. Now build and start:
 
 ```sh
 npm run build
 npm run preview
 ```
 
-終端機會顯示網址。在這台電腦的瀏覽器打開它，應該看到登入頁；輸入驗證器上的 6 位數字後按「登入」，再按「開始使用」，就會進到「準備下一段故事」。登入 cookie 有 Secure 屬性，手機要連線的話，得先把站放到 HTTPS 後面，做法見[部署文件](docs/operations.md)。
+The terminal shows a URL. Open it in a browser on the same computer and you should see the sign-in page. Enter the 6 digits from the authenticator, press "Sign in", then "Get started", and you arrive at "Set up the next scene". The sign-in cookie is marked Secure, so a phone can connect only after you put the site behind HTTPS; the [operations page](docs/operations.md) explains how.
 
-## 日常使用
+## Everyday use
 
-1. 取圖：按「拍照」或「選擇圖片」，再按「辨識文字」。也可以按「匯入草稿」，載入先前匯出的 JSON，這不會呼叫 Gemini。
-2. 校對：對照原圖修正每一段。可以改語氣、另設只影響語音的朗讀文字，也能拆分、合併、新增或刪除段落。
-3. 朗讀：按「開始逐段朗讀」，再點一次「播放此段」。每段結束都會停下；上一段與下一段只換位置，不會自動發聲。
-4. 最後一段播完會進到完成頁，可以匯出稿件、從頭再唸，或開始新故事。
+1. Capture: press "Take photo" or "Choose image", then "Recognize text". You can also press "Import draft" to load a JSON file you exported earlier, which does not call Gemini.
+2. Review: correct each part against the photo. You can change the tone, set spoken text that only affects the voice, and split, merge, add or delete parts.
+3. Reading: press "Read aloud part by part", then "Play this part" once. Playback stops at the end of every part. Previous and next only move; they never start audio.
+4. After the last part you reach the finish page, where you can export the script, read it again from the beginning or start a new story.
 
-草稿的文字會暫存在這台裝置的瀏覽器，重新載入並登入後可以恢復，但不含圖片與音訊。要長期保存或換裝置，請按「匯出草稿」。辨識結果與發音都需要人工校對；鎖屏或切到其他 App 可能中斷音訊。快捷鍵、設定、資料去向與各項上限見[使用說明](docs/usage.md)。
+The draft's text is saved in this device's browser and can be restored after a reload and sign-in, without the image or audio. To keep a script or move it to another device, press "Export draft". Recognition and pronunciation both need a person to check them, and a locked screen or another app can interrupt the audio. [Using Bragi](docs/usage.md) covers shortcuts, settings, where data goes and the limits.
 
-## 文件
+## Documentation
 
-| 我想要… | 從這裡開始 |
+Using Bragi and the glossary are in English. The other pages are in Traditional Chinese.
+
+| I want to… | Start here |
 |---|---|
-| 查快捷鍵、設定何時生效、哪些資料會離開裝置、各項上限 | [Using Bragi](docs/usage.md) |
-| 部署到 Cloudflare Workers、跑完整檢查、重產圖示或試聽音檔、看日誌 | [部署、PWA 與維運](docs/operations.md) |
-| 呼叫或修改 API，了解和 Gemini 之間的檢查 | [API 與供應商邊界](docs/api.md) |
-| 修改程式前，了解草稿、音訊與快取的運作 | [架構與資料生命週期](docs/architecture.md) |
-| 翻譯或校對介面用語 | [Interface glossary](docs/i18n-glossary.md) |
-| 在 iOS 與 Android 真機上驗收朗讀 | [朗讀真機驗收](docs/reading-device-checklist.md) |
-| 用 coding agent 修改程式 | [AGENTS.md](AGENTS.md) |
+| look up shortcuts, when a setting takes effect, what leaves the device, or the limits | [Using Bragi](docs/usage.md) |
+| deploy to Cloudflare Workers, run every check, rebuild icons or voice samples, or read the logs | [Deployment, PWA and operations](docs/operations.md) |
+| call or change the API, or see what is checked between Bragi and Gemini | [API and provider boundary](docs/api.md) |
+| understand drafts, audio and caching before changing the code | [Architecture and data lifecycle](docs/architecture.md) |
+| translate or review interface terms | [Interface glossary](docs/i18n-glossary.md) |
+| check reading on real iOS and Android devices | [Reading device checklist](docs/reading-device-checklist.md) |
+| change the code with a coding agent | [AGENTS.md](AGENTS.md) |
 
-## 開發
+## Development
 
-改完程式後先跑這三項，都不需要金鑰：
+After a change, run these three first: Biome formatting and lint, the type check, and the Vitest unit tests. None of them needs a key.
 
 ```sh
-npm run check      # Biome 格式與 lint
+npm run check
 npm run typecheck
-npm test           # Vitest 單元測試
+npm test
 ```
 
-要在瀏覽器裡看結果，就重跑 `npm run build` 和 `npm run preview`。CI 另外會跑 Playwright 的端對端與截圖比對，安裝瀏覽器與字型的步驟見[部署文件](docs/operations.md#build-與驗收)。這些測試用模擬的 API 回應，不耗用 Gemini 額度。
+To see the result in a browser, run `npm run build` and `npm run preview` again. CI also runs Playwright end-to-end tests and screenshot comparisons; the [operations page](docs/operations.md#build-與驗收) lists how to install the browsers and fonts. Those tests use mocked API responses and spend no Gemini quota.
 
-## 授權
+## License
 
-本專案的[原創程式碼](https://github.com/progamesigner/bragi)採用 [Mozilla Public License 2.0（MPL-2.0）](LICENSE)。第三方軟體、字型、遊戲內容、資料及其他素材仍適用各自的授權條款。
+The [original code](https://github.com/progamesigner/bragi) of this project is under the [Mozilla Public License 2.0 (MPL-2.0)](LICENSE). Third-party software, fonts, game content, data and other material keep their own licenses.
