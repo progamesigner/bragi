@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.1 — 2026-12-30
+
+Third-party licenses in the settings sheet and small playback fixes.
+
+### Features
+
+- The settings sheet lists the third-party packages in the app with their versions, licenses and full license text. It also opens from the sign-in page.
+
+### Fixes
+
+- A pre-generated voice sample that fails to load shows a clear error.
+- The empty status of a paragraph preview no longer overlaps the compact actions.
+- On a phone, the playback message lines up with the clock row.
+
 ## 1.2.0 — 2026-10-11
 
 Pre-generated voice previews and simpler paragraph preview controls.
