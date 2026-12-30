@@ -2,6 +2,11 @@ import type { Messages } from "./zh-Hant";
 
 // Interface copy only. OCR text, tone hints and voice samples remain unchanged.
 const messages = {
+  "licenses.title": "Lizenzen",
+  "licenses.close": "Lizenzen schließen",
+  "licenses.loading": "Wird geladen…",
+  "licenses.error":
+    "Die Lizenzen konnten nicht geladen werden. Prüfe die Verbindung und versuche es erneut.",
   "header.titleLine1": "Gib der Geschichte am Tisch",
   "header.titleLine2": "die passende Stimme.",
   "header.lede":

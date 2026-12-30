@@ -32,6 +32,7 @@ import VoiceSample from "./VoiceSample";
 type SettingsPanelProps = {
   open: boolean;
   onClose: () => void;
+  onLicenses: () => void;
 };
 
 const FONT_SIZE_LABELS = {
@@ -208,6 +209,9 @@ export default function SettingsPanel(props: SettingsPanelProps) {
           </div>
         </section>
       </Show>
+      <Button variant="ghost" onClick={props.onLicenses}>
+        {t("licenses.title")}
+      </Button>
     </Sheet>
   );
 }

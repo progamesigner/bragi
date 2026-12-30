@@ -2,6 +2,10 @@ import type { Messages } from "./zh-Hant";
 
 // Interface copy only. OCR text, tone hints and voice samples remain unchanged.
 const messages = {
+  "licenses.title": "许可说明",
+  "licenses.close": "关闭许可说明",
+  "licenses.loading": "正在加载…",
+  "licenses.error": "无法加载许可内容。请检查网络连接后重试。",
   "header.titleLine1": "让桌上的故事，",
   "header.titleLine2": "用对的语气开口。",
   "header.lede": "拍下剧本或卡牌，Bragi 会识别文字并分段，再用合适的语气读出来。",

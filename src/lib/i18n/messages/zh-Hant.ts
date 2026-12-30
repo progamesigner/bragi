@@ -4,6 +4,10 @@
  * voice sample sentence are content, not interface, and are never translated.
  */
 const zhHant = {
+  "licenses.title": "授權說明",
+  "licenses.close": "關閉授權說明",
+  "licenses.loading": "載入中…",
+  "licenses.error": "無法載入授權內容。請確認網路連線後再試。",
   "header.titleLine1": "讓桌上的故事，",
   "header.titleLine2": "用對的語氣開口。",
   "header.lede": "拍下劇本或卡牌，Bragi 會辨識文字並分段，再用合適的語氣唸出來。",

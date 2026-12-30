@@ -2,6 +2,10 @@ import type { Messages } from "./zh-Hant";
 
 // Interface copy only. OCR text, tone hints and voice samples remain unchanged.
 const messages = {
+  "licenses.title": "ライセンス",
+  "licenses.close": "ライセンスを閉じる",
+  "licenses.loading": "読み込み中…",
+  "licenses.error": "ライセンスを読み込めませんでした。接続を確認して再試行してください。",
   "header.titleLine1": "卓上の物語に、",
   "header.titleLine2": "ふさわしい声を。",
   "header.lede":

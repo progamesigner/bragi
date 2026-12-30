@@ -5,6 +5,7 @@ import { t } from "~/lib/i18n";
 import { fontSize } from "~/lib/store/preferences";
 import AppUpdate from "./AppUpdate";
 import ConfirmLoss from "./ConfirmLoss";
+import LicensePanel from "./LicensePanel";
 import OtpForm from "./OtpForm";
 import SettingsPanel from "./SettingsPanel";
 import SignIn from "./SignIn";
@@ -34,6 +35,7 @@ function fadeInScreen(main: HTMLElement | undefined) {
 export default function Shell(props: RouteSectionProps) {
   const location = useLocation();
   const app = createAppController(useNavigate(), location);
+  const [licensesOpen, setLicensesOpen] = createSignal(false);
   const [reauthOpen, setReauthOpen] = createSignal(false);
   const inApp = () => app.signedIn() && !app.welcome();
   let main: HTMLElement | undefined;
@@ -94,7 +96,11 @@ export default function Shell(props: RouteSectionProps) {
           <main id="main" ref={main}>
             {props.children}
           </main>
-          <SettingsPanel open={app.settingsOpen()} onClose={app.closeSettings} />
+          <SettingsPanel
+            open={app.settingsOpen()}
+            onClose={app.closeSettings}
+            onLicenses={() => setLicensesOpen(true)}
+          />
           <Sheet
             open={reauthOpen()}
             title={t("reauth.title")}
@@ -105,6 +111,19 @@ export default function Shell(props: RouteSectionProps) {
             <OtpForm onSubmit={app.signIn} onSuccess={() => setReauthOpen(false)} />
           </Sheet>
         </Show>
+        <Show when={!inApp()}>
+          <footer class="licenses-link">
+            <Button
+              variant="ghost"
+              size="compact"
+              aria-haspopup="dialog"
+              onClick={() => setLicensesOpen(true)}
+            >
+              {t("licenses.title")}
+            </Button>
+          </footer>
+        </Show>
+        <LicensePanel open={licensesOpen()} onClose={() => setLicensesOpen(false)} />
         <ConfirmLoss />
         <Show when={!app.toastsHosted()}>
           <Toast toast={app.toast()} onDismiss={app.dismissToast} />

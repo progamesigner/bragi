@@ -2,6 +2,10 @@ import type { Messages } from "./zh-Hant";
 
 // Interface copy only. OCR text, tone hints and voice samples remain unchanged.
 const messages = {
+  "licenses.title": "라이선스",
+  "licenses.close": "라이선스 닫기",
+  "licenses.loading": "불러오는 중…",
+  "licenses.error": "라이선스를 불러올 수 없습니다. 연결을 확인하고 다시 시도하세요.",
   "header.titleLine1": "테이블 위의 이야기에",
   "header.titleLine2": "어울리는 목소리를.",
   "header.lede":
